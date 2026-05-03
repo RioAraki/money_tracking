@@ -1,0 +1,31 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+.venv/
+venv/
+env/
+.env
+
+# Data files
+data/raw/*
+data/archive/*
+data/money_tracking.db
+data/money_tracking.db-shm
+data/money_tracking.db-wal
+!data/raw/.gitkeep
+!data/archive/.gitkeep
+!data/samples/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

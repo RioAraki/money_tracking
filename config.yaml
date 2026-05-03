@@ -1,0 +1,442 @@
+paths:
+  raw_data_dir: data/raw
+  archive_dir: data/archive
+  database: data/money_tracking.db
+
+accounts:
+  - id: abc_salary
+    name: 农业银行工资卡
+    type: debit
+    bank: ABC
+    card_last4: ""
+    keywords: ["农业银行", "中国农业"]
+
+  - id: icbc_savings
+    name: 工商银行储蓄卡
+    type: debit
+    bank: ICBC
+    card_last4: ""
+    keywords: ["工商银行", "中国工商"]
+
+  - id: cmb_debit
+    name: 招商银行储蓄卡
+    type: debit
+    bank: CMB
+    card_last4: ""
+    keywords: ["招商银行储蓄", "招行储蓄"]
+
+  - id: cmb_credit
+    name: 招商银行信用卡
+    type: credit
+    bank: CMB
+    card_last4: ""
+    keywords: ["招商银行信用", "招行信用"]
+
+  - id: alipay
+    name: 支付宝
+    type: ewallet
+    bank: null
+    card_last4: null
+    keywords: ["支付宝"]
+
+  - id: wechat
+    name: 微信支付
+    type: ewallet
+    bank: null
+    card_last4: null
+    keywords: ["微信", "财付通"]
+
+  - id: meituan
+    name: 美团
+    type: platform
+    bank: null
+    card_last4: null
+    keywords: ["美团"]
+
+transfer_detection:
+  keywords:
+    - "转账"
+    - "充值"
+    - "提现"
+    - "还信用卡"
+    - "还款"
+    - "余额宝"
+    - "零钱通"
+    - "理财通"
+    - "信用卡还款"
+    - "转入"
+    - "转出"
+    - "红包"
+  self_counterparty:
+    - ""  # Fill in your real name
+  match_window_hours: 2
+  amount_tolerance: 0.01
+
+categorization_rules:
+  - category: 餐饮美食
+    subcategory: null
+    patterns:
+      - "美团.*外卖"
+      - "饿了么"
+      - "餐饮"
+      - "餐厅"
+      - "食品"
+      - "小吃"
+      - "奶茶"
+      - "咖啡"
+      - "面包"
+      - "烧烤"
+      - "火锅"
+      - "快餐"
+      - "饮料"
+      - "肯德基"
+      - "麦当劳"
+      - "星巴克"
+      - "瑞幸"
+      - "海底捞"
+      - "必胜客"
+      - "喜茶"
+      - "蜜雪冰城"
+      - "外卖"
+      - "点餐"
+      - "堂食"
+      - "早餐"
+      - "午餐"
+      - "晚餐"
+      - "夜宵"
+      - "甜品"
+      - "蛋糕"
+      - "零食"
+      - "水果"
+      - "生鲜"
+      - "叮咚买菜"
+      - "盒马"
+      - "每日优鲜"
+      - "朴朴"
+      - "食堂"
+
+  - category: 日用百货
+    subcategory: null
+    patterns:
+      - "超市"
+      - "便利店"
+      - "日用"
+      - "百货"
+      - "家居"
+      - "清洁"
+      - "纸巾"
+      - "洗衣"
+      - "沃尔玛"
+      - "永辉"
+      - "大润发"
+      - "家乐福"
+      - "711"
+      - "全家"
+      - "罗森"
+      - "名创优品"
+      - "MINISO"
+      - "杂货"
+      - "厨具"
+      - "收纳"
+
+  - category: 交通出行
+    subcategory: null
+    patterns:
+      - "滴滴"
+      - "打车"
+      - "出行"
+      - "地铁"
+      - "公交"
+      - "高铁"
+      - "火车"
+      - "机票"
+      - "航空"
+      - "12306"
+      - "加油"
+      - "停车"
+      - "高速"
+      - "ETC"
+      - "摩拜"
+      - "哈啰"
+      - "共享单车"
+      - "T3出行"
+      - "曹操出行"
+      - "嘀嗒"
+      - "花小猪"
+      - "携程.*机票"
+      - "去哪儿.*机票"
+      - "铁路"
+
+  - category: 生活缴费
+    subcategory: null
+    patterns:
+      - "水费"
+      - "电费"
+      - "燃气"
+      - "暖气"
+      - "宽带"
+      - "话费"
+      - "充值.*移动"
+      - "充值.*联通"
+      - "充值.*电信"
+      - "中国电信"
+      - "中国移动"
+      - "中国联通"
+      - "物业"
+      - "自来水"
+      - "电力公司"
+      - "缴费"
+
+  - category: 家庭支出
+    subcategory: null
+    patterns:
+      - "亲情卡"
+
+  - category: 服饰美妆
+    subcategory: null
+    patterns:
+      - "服装"
+      - "衣服"
+      - "鞋"
+      - "帽"
+      - "优衣库"
+      - "ZARA"
+      - "H&M"
+      - "NIKE"
+      - "Adidas"
+      - "化妆"
+      - "护肤"
+      - "美妆"
+      - "口红"
+      - "香水"
+      - "理发"
+      - "美发"
+      - "美甲"
+      - "丝芙兰"
+      - "屈臣氏"
+
+  - category: 医疗健康
+    subcategory: null
+    patterns:
+      - "医院"
+      - "药房"
+      - "药店"
+      - "医疗"
+      - "门诊"
+      - "挂号"
+      - "体检"
+      - "牙科"
+      - "眼科"
+      - "诊所"
+      - "丁香"
+      - "春雨医生"
+      - "好大夫"
+      - "疫苗"
+      - "核酸"
+
+  - category: 文娱休闲
+    subcategory: null
+    patterns:
+      - "电影"
+      - "游戏"
+      - "音乐"
+      - "视频"
+      - "爱奇艺"
+      - "腾讯视频"
+      - "网易云"
+      - "Spotify"
+      - "Netflix"
+      - "B站"
+      - "bilibili"
+      - "优酷"
+      - "芒果TV"
+      - "Disney"
+      - "Steam"
+      - "PlayStation"
+      - "Xbox"
+      - "Nintendo"
+      - "KTV"
+      - "密室"
+      - "剧本杀"
+      - "桌游"
+      - "演出"
+      - "演唱会"
+      - "话剧"
+      - "展览"
+      - "博物馆"
+      - "景区"
+      - "门票"
+
+  - category: 运动健身
+    subcategory: null
+    patterns:
+      - "健身"
+      - "健身房"
+      - "瑜伽"
+      - "游泳"
+      - "Keep"
+      - "运动"
+      - "球场"
+      - "球馆"
+      - "跑步"
+      - "马拉松"
+
+  - category: 旅行住宿
+    subcategory: null
+    patterns:
+      - "旅游"
+      - "酒店"
+      - "民宿"
+      - "携程"
+      - "飞猪"
+      - "去哪儿"
+      - "Booking"
+      - "Airbnb"
+      - "途家"
+      - "如家"
+      - "汉庭"
+      - "全季"
+      - "亚朵"
+      - "希尔顿"
+      - "万豪"
+      - "签证"
+      - "旅行"
+
+  - category: 教育学习
+    subcategory: null
+    patterns:
+      - "教育"
+      - "培训"
+      - "课程"
+      - "学费"
+      - "书店"
+      - "图书"
+      - "考试"
+      - "网课"
+      - "知乎.*盐选"
+      - "得到"
+      - "微信读书"
+      - "Kindle"
+      - "论文"
+      - "学习"
+
+  - category: 订阅服务
+    subcategory: null
+    patterns:
+      - "会员"
+      - "订阅"
+      - "VIP"
+      - "SVIP"
+      - "月费"
+      - "年费"
+      - "自动续费"
+      - "Apple.*订阅"
+      - "iCloud"
+      - "Google.*Storage"
+      - "ChatGPT"
+      - "Claude"
+      - "Copilot"
+      - "Office.*365"
+      - "WPS"
+      - "Notion"
+      - "Dropbox"
+
+  - category: 人情社交
+    subcategory: null
+    patterns:
+      - "红包"
+      - "礼物"
+      - "份子钱"
+      - "请客"
+      - "婚礼"
+      - "生日"
+      - "节日"
+      - "贺礼"
+
+  - category: 金融理财
+    subcategory: null
+    patterns:
+      - "理财"
+      - "基金"
+      - "股票"
+      - "保险"
+      - "利息"
+      - "手续费"
+      - "服务费"
+      - "花呗"
+      - "借呗"
+      - "白条"
+      - "分期"
+
+  - category: 转账
+    subcategory: null
+    patterns:
+      - "转入"
+      - "转出"
+      - "转账"
+      - "汇款"
+      - "约定自动"
+      - "信用卡还款"
+      - "还信用卡"
+      - "还款"
+      - "提现"
+
+  - category: 其他
+    subcategory: null
+    patterns: []
+
+tag_rules:
+  - tag: 淘宝
+    patterns: ["淘宝", "天猫", "taobao", "tmall"]
+  - tag: 美团
+    patterns: ["美团", "meituan"]
+  - tag: 滴滴
+    patterns: ["滴滴", "花小猪"]
+  - tag: 亲情卡
+    patterns: ["亲情卡"]
+  - tag: Steam
+    patterns: ["Steam", "Valve"]
+  - tag: Stripe
+    patterns: ["Stripe"]
+  - tag: 拼多多
+    patterns: ["拼多多", "pinduoduo"]
+  - tag: 京东
+    patterns: ["京东", "JD"]
+  - tag: 饿了么
+    patterns: ["饿了么"]
+
+file_detection:
+  alipay:
+    signatures: ["支付宝", "交易号", "商家订单号"]
+    encoding: gbk
+    skip_rows_top: 4
+    skip_rows_bottom: 7
+
+  wechat:
+    signatures: ["微信支付", "微信支付账单"]
+    encoding: utf-8
+    skip_rows_top: 16
+    skip_rows_bottom: 0
+
+  cmb_credit:
+    signatures: ["招商银行", "信用卡"]
+    encoding: utf-8
+    skip_rows_top: 0
+    skip_rows_bottom: 0
+
+  bank_statement:
+    abc:
+      signatures: ["农业银行", "中国农业银行"]
+      encoding: gbk
+    icbc:
+      signatures: ["工商银行", "中国工商银行"]
+      encoding: gbk
+    cmb_debit:
+      signatures: ["招商银行", "一卡通"]
+      encoding: utf-8
+
+  meituan:
+    signatures: ["美团", "订单"]
+    encoding: utf-8
+    skip_rows_top: 0
+    skip_rows_bottom: 0
