@@ -57,6 +57,7 @@ from components.data_loader import (
     save_annotations,
     save_inferred_categories,
 )
+from components.url_state import bind, bind_choice, parse_bool, set_param
 
 # ── Check for data ──────────────────────────────────────────────────────────
 
@@ -81,7 +82,13 @@ mode = selection["selection_mode"]
 
 # ── Sidebar toggle ─────────────────────────────────────────────────────────
 st.sidebar.markdown("---")
-include_financial = st.sidebar.toggle("包含非消费支出", value=False, help="开启后图表/指标将包含金融理财、转账等非消费类别")
+_on_nc_change = bind("include_financial", "nc", False, parse_bool)
+include_financial = st.sidebar.toggle(
+    "包含非消费支出",
+    key="include_financial",
+    on_change=_on_nc_change,
+    help="开启后图表/指标将包含金融理财、转账等非消费类别",
+)
 exclude_nc = not include_financial
 
 # ── Main area: header + metrics ─────────────────────────────────────────────
@@ -97,37 +104,65 @@ txs = load_transactions(
     limit=5000,
 )
 
-# Load summary stats (includes net_outflow and consumption)
-summary = load_summary(start, end)
 tx_count = len(txs)
 
+# Metrics live in placeholders so they can be refreshed in place after saving,
+# without a st.rerun() (which would wipe the table's column sorting).
 num_metrics = 4 if mode == "month" else 3
-metric_cols = st.columns(num_metrics)
-metric_cols[0].metric("一切支出", f"¥{summary['total_net_outflow']:,.2f}")
-display_consumption = summary['total_net_outflow'] if include_financial else summary['total_consumption']
-metric_cols[1].metric("消费支出", f"¥{display_consumption:,.2f}")
-metric_cols[2].metric("交易笔数", f"{tx_count} 笔")
-if mode == "month":
-    from datetime import datetime as dt
-    days_in_range = (dt.fromisoformat(end.replace("T23:59:59", "")) - dt.fromisoformat(start)).days + 1
-    daily_avg = summary["total_consumption"] / days_in_range if days_in_range > 0 else 0
-    metric_cols[3].metric("日均消费", f"¥{daily_avg:,.2f}")
+metric_slots = [col.empty() for col in st.columns(num_metrics)]
+
+
+def render_metrics():
+    summary = load_summary(start, end)
+    metric_slots[0].metric("一切支出", f"¥{summary['total_net_outflow']:,.2f}")
+    display_consumption = (
+        summary["total_net_outflow"] if include_financial else summary["total_consumption"]
+    )
+    metric_slots[1].metric("消费支出", f"¥{display_consumption:,.2f}")
+    metric_slots[2].metric("交易笔数", f"{tx_count} 笔")
+    if mode == "month":
+        from datetime import datetime as dt
+        days_in_range = (
+            dt.fromisoformat(end.replace("T23:59:59", "")) - dt.fromisoformat(start)
+        ).days + 1
+        daily_avg = summary["total_consumption"] / days_in_range if days_in_range > 0 else 0
+        metric_slots[3].metric("日均消费", f"¥{daily_avg:,.2f}")
+
+
+render_metrics()
 
 st.markdown("---")
 
 # ── Transaction table with annotation editing ──────────────────────────────
 
 if not txs.empty:
-    # Prepare display DataFrame with editable columns
-    display_cols = ["id", "tx_time", "source", "amount", "counterparty", "description", "category", "is_excluded", "note"]
-    available_cols = [c for c in display_cols if c in txs.columns]
-    display_df = txs[available_cols].sort_values("tx_time", ascending=False).copy()
-    display_df = display_df.reset_index(drop=True)
+    def _build_display_df(source_txs):
+        """Columns shown in the editor, newest first."""
+        display_cols = ["id", "tx_time", "source", "amount", "counterparty",
+                        "description", "category", "is_excluded", "note"]
+        available_cols = [c for c in display_cols if c in source_txs.columns]
+        df = source_txs[available_cols].copy()
+        df["is_excluded"] = df["is_excluded"].fillna(0).astype(bool)
+        df["note"] = df["note"].fillna("")
+        df["category"] = df["category"].fillna("")
+        return df.sort_values("tx_time", ascending=False).reset_index(drop=True)
 
-    # Ensure boolean type for checkbox column
-    display_df["is_excluded"] = display_df["is_excluded"].fillna(0).astype(bool)
-    display_df["note"] = display_df["note"].fillna("")
-    display_df["category"] = display_df["category"].fillna("")
+    # The table's column sorting (clicking a header) is client-side state that
+    # Streamlit throws away whenever the data it receives changes. So the editor
+    # is fed a DataFrame that is kept stable across reruns and only rebuilt when
+    # the selected period changes or a reload is explicitly requested — saving
+    # no longer reshuffles the table back to "newest first".
+    editor_period = (start, end)
+    reload_requested = st.session_state.pop("editor_reload", False)
+    if st.session_state.get("editor_period") != editor_period or reload_requested:
+        st.session_state["editor_df"] = _build_display_df(txs)
+        # Separate baseline of what is currently stored in the DB. It is updated
+        # after every save while editor_df stays byte-identical, so un-doing a
+        # just-saved edit is still detected as a change.
+        st.session_state["editor_saved"] = st.session_state["editor_df"].copy()
+        st.session_state["editor_period"] = editor_period
+    display_df = st.session_state["editor_df"]
+    saved_df = st.session_state["editor_saved"]
 
     # Build category options: config categories + any existing DB categories
     from money_tracking.config import get_config
@@ -166,7 +201,7 @@ if not txs.empty:
     uncategorized_count = int(uncategorized_mask.sum())
 
     # Action buttons — tight layout
-    btn_col1, btn_col2, _ = st.columns([1, 1.2, 8])
+    btn_col1, btn_col2, btn_col3, _ = st.columns([1, 1.2, 1.1, 7])
 
     with btn_col1:
         save_clicked = st.button("💾 保存修改", type="primary")
@@ -176,13 +211,22 @@ if not txs.empty:
             disabled=(uncategorized_count == 0),
             help="基于规则为未分类交易自动推测分类",
         )
+    with btn_col3:
+        reload_clicked = st.button(
+            "🔄 重新加载",
+            help="从数据库重新读取表格（会重置表头排序）",
+        )
+
+    if reload_clicked:
+        st.session_state["editor_reload"] = True
+        st.rerun()
 
     if save_clicked:
         changes = []
         for idx in range(len(edited_df)):
-            orig_excluded = display_df.iloc[idx]["is_excluded"]
-            orig_note = display_df.iloc[idx]["note"]
-            orig_category = display_df.iloc[idx]["category"]
+            orig_excluded = saved_df.iloc[idx]["is_excluded"]
+            orig_note = saved_df.iloc[idx]["note"]
+            orig_category = saved_df.iloc[idx]["category"]
             new_excluded = edited_df.iloc[idx]["is_excluded"]
             new_note = edited_df.iloc[idx]["note"]
             new_category = edited_df.iloc[idx]["category"]
@@ -197,11 +241,14 @@ if not txs.empty:
                 changes.append(change)
         if changes:
             propagated = save_annotations(changes)
+            st.session_state["editor_saved"] = edited_df.copy()
+            # Refresh the numbers in place. No st.rerun() on purpose: it would
+            # remount the table and drop whatever column sorting is active.
+            render_metrics()
             msg = f"已保存 {len(changes)} 条修改"
             if propagated > 0:
-                msg += f"，同时自动归类了 {propagated} 条相似交易"
+                msg += f"，同时自动归类了 {propagated} 条相似交易（「🔄 重新加载」后可见）"
             st.success(msg)
-            st.rerun()
         else:
             st.info("没有变更需要保存")
 
@@ -215,6 +262,7 @@ if not txs.empty:
             if inferred:
                 save_inferred_categories(inferred)
                 st.success(f"已推测 {len(inferred)} 条分类")
+                st.session_state["editor_reload"] = True
                 st.rerun()
             else:
                 st.warning("未能推测分类，请确认已设置 OPENAI_API_KEY 环境变量")
@@ -246,14 +294,39 @@ with tab_charts:
         import plotly.colors as pc
         pie_colors = pc.qualitative.Plotly
 
-        selected_category = None
-        selected_color = None
+        # Selection lives in the URL so it survives reruns and refreshes
+        selected_category = st.query_params.get("cat") or None
+
+        # React only to a *new* click: plotly_events keeps returning the last
+        # event on unrelated reruns (e.g. after saving the table).
         if clicked and "pointNumber" in clicked[0]:
-            idx = clicked[0]["pointNumber"]
-            if not cat_df.empty and idx < len(cat_df):
-                selected_category = cat_df.iloc[idx]["category"]
-                selected_color = pie_colors[idx % len(pie_colors)]
-                st.caption(f"已选：**{selected_category}**（刷新页面重置）")
+            click_sig = f"{clicked[0].get('curveNumber')}:{clicked[0]['pointNumber']}"
+            if st.session_state.get("_cat_click_sig") != click_sig:
+                st.session_state["_cat_click_sig"] = click_sig
+                idx = clicked[0]["pointNumber"]
+                if not cat_df.empty and idx < len(cat_df):
+                    selected_category = cat_df.iloc[idx]["category"]
+                    set_param("cat", selected_category)
+
+        # A category from an old URL may not exist in the current period
+        if selected_category is not None and (
+            cat_df.empty or selected_category not in set(cat_df["category"])
+        ):
+            selected_category = None
+            set_param("cat", None)
+
+        selected_color = None
+        if selected_category is not None:
+            idx = list(cat_df["category"]).index(selected_category)
+            selected_color = pie_colors[idx % len(pie_colors)]
+            st.caption(f"已选：**{selected_category}**")
+
+            def _clear_category():
+                # on_click runs before the rerun, so the URL loses ?cat= too
+                set_param("cat", None)
+                st.session_state.pop("_cat_click_sig", None)
+
+            st.button("清除选择", key="clear_cat", on_click=_clear_category)
 
     # Compute date range for full month/period display
     bar_date_range = (pd.Timestamp(start) - pd.Timedelta(days=1), pd.Timestamp(end) + pd.Timedelta(days=1))
@@ -416,8 +489,10 @@ with tab_trends:
 # ── Tab: 月度对比 ──────────────────────────────────────────────────────────
 
 with tab_compare:
+    _on_n_months = bind_choice("n_months", "mc", list(range(3, 13)), 6, int)
     n_months = st.select_slider(
-        "显示月数", options=list(range(3, 13)), value=6,
+        "显示月数", options=list(range(3, 13)),
+        key="n_months", on_change=_on_n_months,
     )
 
     raw_mc = load_monthly_category_breakdown(
@@ -517,7 +592,12 @@ with tab_compare:
 # ── Tab: 搜索 ───────────────────────────────────────────────────────────────
 
 with tab_search:
-    search_term = st.text_input("搜索（描述、对方、备注）", placeholder="输入关键词...")
+    _on_search = bind("search_term", "q", "")
+    search_term = st.text_input(
+        "搜索（描述、对方、备注）",
+        key="search_term", on_change=_on_search,
+        placeholder="输入关键词...",
+    )
 
     search_txs = load_transactions(
         start_date=start,

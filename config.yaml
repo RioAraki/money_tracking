@@ -54,19 +54,18 @@ accounts:
     keywords: ["美团"]
 
 transfer_detection:
+  # NOTE: keep only keywords that *unambiguously* describe an internal transfer
+  # between the user's own accounts/wallets. Avoid broad words like "转账",
+  # "充值", "转入", "转出", "红包" — they sweep up real expenses (gifts to
+  # friends, game top-ups, etc.). The user prefers to see those and decide
+  # manually via the "排除" checkbox.
   keywords:
-    - "转账"
-    - "充值"
-    - "提现"
     - "还信用卡"
-    - "还款"
+    - "信用卡还款"
     - "余额宝"
     - "零钱通"
     - "理财通"
-    - "信用卡还款"
-    - "转入"
-    - "转出"
-    - "红包"
+    - "提现"
   self_counterparty:
     - ""  # Fill in your real name
   match_window_hours: 2
@@ -384,6 +383,14 @@ categorization_rules:
   - category: 其他
     subcategory: null
     patterns: []
+
+# Categories shown in the transaction list but excluded from spending stats by
+# default on import (the "排除" checkbox is pre-checked). These are money
+# movements / non-consumption (credit-card repayment, 花呗/借呗, transfers to
+# others, etc.) that would otherwise inflate expenses. Un-check any row manually
+# in the dashboard to count it.
+default_exclude_categories:
+  - 金融理财
 
 tag_rules:
   - tag: 淘宝

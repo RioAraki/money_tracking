@@ -71,6 +71,9 @@ class AppConfig(BaseModel):
     categorization_rules: list[CategorizationRule] = Field(default_factory=list)
     tag_rules: list[TagRule] = Field(default_factory=list)
     file_detection: FileDetectionConfig = Field(default_factory=FileDetectionConfig)
+    # Categories whose transactions are shown but excluded from spending stats
+    # by default on import. The user can still un-exclude any row manually.
+    default_exclude_categories: list[str] = Field(default_factory=list)
 
 
 def _find_config_path() -> Path:

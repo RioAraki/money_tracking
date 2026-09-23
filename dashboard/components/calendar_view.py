@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import calendar
 from datetime import date, timedelta
+from urllib.parse import quote
 
 import streamlit as st
 
@@ -138,6 +139,7 @@ def _build_month_html(
     sel_year: int,
     sel_month: int,
     sel_day: int,
+    extra_qs: str = "",
 ) -> str:
     """Build HTML for a single month calendar grid."""
     today = date.today()
@@ -147,7 +149,7 @@ def _build_month_html(
 
     # Month header: clicking selects the whole month
     header_cls = "cal-month-header selected" if is_month_selected else "cal-month-header"
-    month_url = f"?mode=month&y={year}&m={month}"
+    month_url = f"?mode=month&y={year}&m={month}{extra_qs}"
     html = f'<div class="cal-month">'
     html += f'<a href="{month_url}" target="_self" class="{header_cls}">{month_label}</a>'
 
@@ -189,7 +191,7 @@ def _build_month_html(
             cls_str = " ".join(classes)
 
             if has_expense:
-                day_url = f"?mode=day&y={year}&m={month}&d={day}"
+                day_url = f"?mode=day&y={year}&m={month}&d={day}{extra_qs}"
                 html += f'<td><a href="{day_url}" target="_self" class="cal-day-link"><span class="{cls_str}">{day}</span></a></td>'
             else:
                 html += f'<td><span class="{cls_str}">{day}</span></td>'
@@ -234,12 +236,21 @@ def render_calendar_sidebar(expense_days: dict[str, float], available_months: li
     sel_month = int(params.get("m", today.month))
     sel_day = int(params.get("d", today.day))
 
+    # Carry every other filter (sort, search, toggles…) through calendar links,
+    # otherwise picking a date would reset them.
+    extra_qs = "".join(
+        f"&{quote(str(k), safe='')}={quote(str(v), safe='')}"
+        for k, v in params.to_dict().items()
+        if k not in {"mode", "y", "m", "d"}
+    )
+
     # Render each month
     for month_str in available_months:
         year, month = map(int, month_str.split("-"))
         month_html = _build_month_html(
             year, month, expense_days,
             sel_mode=mode, sel_year=sel_year, sel_month=sel_month, sel_day=sel_day,
+            extra_qs=extra_qs,
         )
         st.sidebar.markdown(month_html, unsafe_allow_html=True)
 

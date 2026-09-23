@@ -97,6 +97,21 @@ def import_file(
     insert_batch(conn, batch)
     print(f"  Imported: {new_count} new, {dup_count} duplicates")
 
+    # Default-exclude configured categories (shown but not counted in stats).
+    # Only touches rows from this batch; user can un-exclude any row manually.
+    if new_count > 0 and cfg.default_exclude_categories:
+        placeholders = ",".join("?" for _ in cfg.default_exclude_categories)
+        cur = conn.execute(
+            f"""UPDATE transactions SET is_excluded=1
+                WHERE import_batch_id=? AND COALESCE(is_excluded, 0)=0
+                  AND category IN ({placeholders})""",
+            (batch.id, *cfg.default_exclude_categories),
+        )
+        conn.commit()
+        if cur.rowcount:
+            print(f"  Default-excluded {cur.rowcount} transactions "
+                  f"(categories: {', '.join(cfg.default_exclude_categories)})")
+
     # Transfer detection (runs on all DB data)
     detect_transfers(conn, cfg)
 
